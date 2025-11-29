@@ -1,143 +1,132 @@
-# 🚀 Project Name
+# 🌐 Lab 4 – Static Website Hosting on Amazon S3 (Terraform)
 
-> **Brief Description:**  
-> One or two sentences that explain what the project does and why it exists.
-
----
-
-## 🧱 Table of Contents
-
-- [About](#-about)
-- [Demo](#-demo)
-- [Architecture](#-architecture)
-- [Project Structure](#-project-structure)
-- [Environment Variables](#-environment-variables)
-- [Setup](#-setup)
-- [Usage](#-usage)
-- [Deployment](#-deployment)
-- [CI/CD](#-cicd)
-- [Tech Stack](#-tech-stack)
-- [Contributing](#-contributing)
-- [License](#-license)
+This lab demonstrates how to create and host a static website on Amazon S3 using Terraform.
+You will learn how to create an S3 bucket, enable versioning, upload website files, configure static hosting, and apply a bucket policy that allows public read access.
 
 ---
 
-## 🧩 About
+## 🎯 What I Built
 
-Explain the main goal of the project and what problem it solves.  
-Add a short example or context of how it’s used in a real scenario.
+By the end of this lab, my infrastructure includes:
 
----
-
-## 📸 Demo
-![Diagram Screenshot](diagram.png)
-
-## 🧠 Architecture
-
-Describe the high-level structure of your system.
-
-````mermaid
-graph TD
-  User --> LB[Load Balancer]
-  LB   --> API[API Server]
-  API  --> DB[(Database)]
-````
-
-(Replace this diagram with your actual setup — ALB + ECS + ECR + etc.)
+* A uniquely named S3 bucket (random_pet + timestamp)
+* Versioning enabled
+* Bucket ownership enforced (no ACLs)
+* Public access allowed via bucket policy
+* Static website hosting enabled (index.html + error.html)
+* Website assets uploaded via Terraform
+* Correct MIME types for HTML, CSS, JPG (preventing blank-page issue)
 
 ---
 
-## 📁 Project Structure
-```bash
-.
-├── terraform/         # Infrastructure as Code
-├── ansible/           # Playbooks and roles
-├── jenkins/           # Pipeline definitions
-├── docker/            # Dockerfiles and compose files
-└── README.md
-```
-
----
-
-## 🌍 Environment Variables
-| Variable   | Description            | Example             |
-|------------|------------------------|---------------------|
-| ENV        | Deployment environment | `prod`              |
-| AWS_REGION | AWS region             | `us-east-1`         |
-| DB_HOST    | Database endpoint      | `db.example.com`    |
-
----
-
-## ⚙️ Setup
-### Prerequisites
-* Linux / macOS
-* Docker & Docker Compose
-* AWS CLI / Terraform / Ansible (if used)
-
-### Installation
-```bash
-git clone https://github.com/username/project.git
-cd project
-./setup.sh
-```
-
----
-
-## 🧰 Usage
-```bash
-make build
-make run
-```
-
-or:
+## 🏗 Architecture Overview
 
 ```bash
-terraform apply
-ansible-playbook deploy.yml
++-----------------------------------------------------------+
+|                    Amazon S3 Bucket                       |
+|   (clean-dogfish-20251129-063440)                         |
+|                                                           |
+|   - index.html        --> text/html                       |
+|   - styles.css        --> text/css                        |
+|   - cat.jpg           --> image/jpeg                      |
+|   - error.html        --> text/html                       |
+|                                                           |
+|   Versioning: Enabled                                     |
+|   Public Access: Allowed via Bucket Policy                |
+|   ACL: Disabled (BucketOwnerEnforced)                     |
+|                                                           |
+|   Static Website Endpoint:                                |
+|   http://<bucket>.s3-website-us-east-1.amazonaws.com      |
++-----------------------------------------------------------+
 ```
+---
+
+## 🧩 Key Terraform Concepts Used
+
+✔ **random_pet**
+Generates fun bucket names like ***clean-dogfish-20251129-063440***.
+
+✔ **formatdate + timestamp**
+Used to make bucket names globally unique.
+
+✔ **aws_s3_bucket**
+Creates the S3 bucket.
+
+✔ **Ownership Controls**
+```bash
+object_ownership = "BucketOwnerEnforced"
+```
+Disables ACLs and makes bucket policies the only source of access control.
+
+✔ **Public Access Block**
+All restrictions disabled to allow public site hosting.
+
+✔ **Versioning**
+Useful for tracking object changes.
+
+✔ **Bucket Policy**
+Allows anonymous users (Principal: "*") to read objects.
+
+✔ **Website Hosting**
+Defines index.html and error.html.
+
+✔ **aws_s3_object with correct MIME types**
+Critical step. Prevented blank website issue.
 
 ---
 
-## 🚀 Deployment
-Explain where and how it’s deployed (e.g., AWS ECS, EC2, Docker Compose, etc.)
-Include example environment variables if applicable:
+## ⚠️ Important Lesson Learned
+
+**S3 static hosting requires correct MIME types**.
+
+Terraform uploads files as:
 
 ```bash
-export ENV=prod
-export AWS_REGION=us-east-1
+Content-Type: application/octet-stream
 ```
 
----
+Which caused my HTML to load as **blank page**.
 
-## 🧪 CI/CD
-Describe the pipeline or automation you use:
+Fix was adding:
+```bash
+content_type = "text/html"
+```
 
-* Jenkins / GitHub Actions / GitLab CI
-* build → test → deploy → notify
+…and mapping types per file.
 
-(Include badges or status links here if available)
-
----
-
-## 🧰 Tech Stack
-| Tool      | Purpose                  |
-|-----------|--------------------------|
-| Terraform | Infrastructure as Code   |
-| Ansible   | Configuration Management |
-| Docker    | Containerization         |
-| Jenkins   | CI/CD                    |
-| AWS       | Cloud Platform           |
+This was the REAL bug that separated **console success** from **Terraform failure**.
 
 ---
 
-## 🤝 Contributing
-Pull requests welcome.
-For major changes, please open an issue first to discuss what you’d like to change.
+## 📂 Repository Structure
 
+```bash
+Lab4/
+│
+├── main.tf
+├── s3.tf
+├── variables.tf
+├── outputs.tf
+│
+└── website/
+    ├── index.html
+    ├── error.html
+    ├── styles.css
+    └── cat.jpg
+```
 ---
 
-## 📄 License
-This project is licensed under the MIT License – see the LICENSE file for details.
+## 📝 What I Learned in Lab 4
+
+* How to create and configure S3 via Terraform
+* The difference between ACL vs Bucket Policy
+* How Public Access Block affects static hosting
+* Why **BucketOwnerEnforced** is the recommended setting
+* How random_pet + timestamp ensures unique bucket names
+* How to use **aws_iam_policy_document** correctly
+* Why MIME type mapping is critical for static websites
+* How to debug S3 hosting issues like a DevOps engineer
+* How console hides problems Terraform requires you to solve manually
 
 ---
 

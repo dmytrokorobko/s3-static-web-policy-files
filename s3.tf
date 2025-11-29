@@ -102,7 +102,7 @@ resource "aws_s3_object" "web_site_files_upload" {
   source = "${path.module}/website/${each.value}"
   etag = filemd5("${path.module}/website/${each.value}")
 
-  #KEY POINT!!!!!
+  #KEY POINT!!!!! otherwise loading blank page
   content_type = lookup(
    {
       "index.html" = "text/html"
